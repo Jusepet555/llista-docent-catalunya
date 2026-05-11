@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Llista Docent Catalunya · v5.11</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <p class="eyebrow">Mini app per a mestres de Catalunya</p>
+    <h1>Llista Docent Catalunya</h1>
+    <p class="subtitle">Eina orientativa per ordenar centres, municipis i comarques de Catalunya segons proximitat, temps de trajecte i filtres docents.</p>
+  </div>
+  <span class="version">v5.11 · designed by Jusepetdepona</span>
+</header>
+
+
+<section class="public-intro" id="intro">
+  <div class="intro-main">
+    <p class="eyebrow">Eina orientativa per a docents</p>
+    <h2>Ordena centres i municipis de Catalunya des de les teves coordenades</h2>
+    <p>
+      Aquesta aplicació ajuda a crear una llista orientativa d’escoles públiques, municipis amb escola i comarques,
+      ordenades per distància o temps aproximat/recalculat amb OpenRouteService.
+    </p>
+    <div class="intro-actions">
+      <a href="#search-panel" class="intro-btn primary-intro">Començar</a>
+      <a href="#how-to-use" class="intro-btn">Com funciona?</a>
+    </div>
+  </div>
+  <div class="intro-warning">
+    <strong>Avís important</strong>
+    <p>
+      L’eina és orientativa. Abans de prendre decisions, comprova sempre la informació amb les fonts oficials
+      del Departament d’Educació i amb el mapa o servei de rutes que consideris més fiable.
+    </p>
+  </div>
+</section>
+
+<section class="how-to-use" id="how-to-use">
+  <h2>Com s’utilitza?</h2>
+  <div class="how-grid">
+    <article>
+      <span>1</span>
+      <h3>Enganxa les coordenades</h3>
+      <p>Copia les coordenades de casa des de Google Maps i enganxa-les al camp “Coordenades exactes de casa”.</p>
+    </article>
+    <article>
+      <span>2</span>
+      <h3>Tria la llista</h3>
+      <p>Selecciona si vols veure escoles concretes o municipis amb escola pública, i aplica els filtres que necessitis.</p>
+    </article>
+    <article>
+      <span>3</span>
+      <h3>Opcional: rutes reals</h3>
+      <p>Si tens clau d’OpenRouteService, activa les rutes reals per recalcular els candidats més propers.</p>
+    </article>
+    <article>
+      <span>4</span>
+      <h3>Compara amb Google Maps</h3>
+      <p>Utilitza el botó “Obrir ruta” per contrastar manualment els trajectes importants abans de decidir.</p>
+    </article>
+  </div>
+</section>
+
+
+<main class="layout">
+  <section class="panel controls" id="search-panel">
+
+    <details class="official-data-details" open>
+      <summary>
+        <span>1. Dades oficials</span>
+        <small>Mostra / amaga</small>
+      </summary>
+
+      <div id="dataStatus" class="status loading">Intentant carregar el directori oficial del Departament...</div>
+
+      <div class="actions">
+        <button id="loadOfficialBtn">Actualitza dades oficials</button>
+      </div>
+
+      <label for="csvFile">O carrega manualment el CSV oficial</label>
+      <input type="file" id="csvFile" accept=".csv,text/csv" />
+      <p class="hint">Si el navegador bloqueja la càrrega automàtica, descarrega el CSV oficial del Departament i carrega'l aquí.</p>
+
+      <label for="zerFile">Opcional: carrega una taula de ZER</label>
+      <input type="file" id="zerFile" accept=".csv,text/csv" />
+      <p class="hint">Format recomanat: <strong>codi_centre;nom_zer;municipis</strong>. També accepta el fitxer detallat amb <strong>municipis_zer</strong>.</p>
+
+      <label for="maxFile">Opcional: actualitza centres de màxima complexitat</label>
+      <input type="file" id="maxFile" accept=".csv,text/csv" />
+      <p class="hint">Format recomanat: <strong>codi_centre;nom_centre;font</strong>. La v4.2 ja porta una taula oficial revisable precarregada.</p>
+
+      <details>
+        <summary>Enllaç de la font oficial</summary>
+        <p class="small break">https://educacio.gencat.cat/web/.content/home/arees-actuacio/centres-serveis-educatius/centres/directori-centres/totcat-centres-educatius.csv</p>
+      </details>
+
+      <details>
+        <summary>Font de màxima complexitat</summary>
+        <p class="small">Taula precarregada: <strong>centres-maxima-complexitat-oficial-revisable-v2.csv</strong></p>
+        <p class="small">Origen: DOGC núm. 9282, Resolució EDF/3852/2024, annex 3. Centres marcats amb <strong>(CMC)</strong>.</p>
+      </details>
+    </details>
+
+    <h2>2. Cerca</h2>
+
+    <div class="left-section left-section-origin">
+      <h3>Origen</h3>
+      <label for="coordsCombined">Coordenades exactes de casa</label>
+      <input id="coordsCombined" type="text" placeholder="Ex.: 40.81612, 0.40542" />
+      <p class="hint">Copia les coordenades de Google Maps i enganxa-les aquí. Aquest serà l’únic origen que farà servir l’app.</p>
+
+      <div class="actions compact-actions">
+        <button id="openGoogleMapsBtn" type="button">Obre Google Maps per copiar coordenades</button>
+        <button id="clearMapPointBtn" type="button">Esborra coordenades</button>
+      </div>
+
+      <div id="mapPointStatus" class="route-status muted">Enganxa les coordenades exactes de casa.</div>
+    </div>
+
+    <div class="left-section left-section-list">
+      <h3>Llista i filtres</h3>
+
+      <label for="listMode">Llista principal</label>
+      <select id="listMode">
+        <option value="schools">Escoles públiques</option>
+        <option value="municipalities">Municipis amb escola pública</option>
+      </select>
+
+      <label for="sortBy">Ordenar per</label>
+      <select id="sortBy">
+        <option value="time">Temps en cotxe</option>
+        <option value="distance">Distància</option>
+      </select>
+
+      <label for="limit">Nombre màxim de resultats</label>
+      <select id="limit">
+        <option value="20">20</option>
+        <option value="30">30</option>
+        <option value="40">40</option>
+        <option value="50">50</option>
+        <option value="60" selected>60</option>
+      </select>
+
+      <label for="schoolType">Tipus d'escola</label>
+      <select id="schoolType">
+        <option value="all">Totes les escoles públiques</option>
+        <option value="ordinary">Només ordinàries</option>
+        <option value="rural">Només rurals / ZER detectades</option>
+        <option value="rural_zer">Només centres amb ZER detectada</option>
+        <option value="max_complexity">Només màxima complexitat</option>
+        <option value="exclude_max">Excloure màxima complexitat</option>
+      </select>
+
+      <label class="check">
+        <input type="checkbox" id="includeInstitutEscola" checked />
+        Incloure Institut Escola
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="strictInfantilPrimary" />
+        Mode estricte: només centres on es detecti clarament Infantil i Primària
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="includeComarques" checked />
+        Genera també la llista complementària de comarques
+      </label>
+    </div>
+
+    <div class="left-section left-section-routes">
+      <h3>Rutes reals</h3>
+
+      <label class="check">
+        <input type="checkbox" id="useRealRoutes" />
+        Calcula temps i distància reals amb OpenRouteService
+      </label>
+
+      <label for="orsApiKey">Clau API d’OpenRouteService</label>
+      <input id="orsApiKey" type="password" placeholder="Enganxa aquí la clau API si vols rutes reals" />
+
+      <div class="actions compact-actions ors-key-actions">
+        <button id="getOrsKeyBtn" type="button">Aconseguir clau ORS</button>
+      </div>
+      <p class="hint">Obre OpenRouteService per iniciar sessió o crear compte i copiar la teva clau API.</p>
+
+      <div class="grid two">
+        <div>
+          <label for="orsCandidateLimit">Candidats a recalcular</label>
+          <select id="orsCandidateLimit">
+            <option value="80">80</option>
+            <option value="120" selected>120</option>
+            <option value="150">150</option>
+            <option value="200">200</option>
+          </select>
+        </div>
+        <div>
+          <label for="routeProfile">Perfil de ruta</label>
+          <select id="routeProfile">
+            <option value="driving-car" selected>Cotxe</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions compact-actions">
+        <button id="saveApiKeyBtn" type="button">Desa clau</button>
+        <button id="clearApiKeyBtn" type="button">Esborra clau</button>
+      </div>
+
+      <p class="hint">Primer ordena aproximadament i després calcula rutes reals només dels candidats més propers.</p>
+      <div id="routeStatus" class="route-status muted">Rutes reals no activades.</div>
+    </div>
+
+    <div class="left-section left-section-actions">
+      <h3>Accions</h3>
+      <div class="actions">
+        <button id="createBtn" class="primary">Crea la llista</button>
+        <button id="copyBtn">Copia resultats</button>
+        <button id="exportBtn">Exporta CSV</button>
+      </div>
+    </div>
+
+    <div class="notice">
+      <strong>Avís:</strong> aquesta eina és orientativa. Les dades poden contenir errors, canvis o interpretacions revisables.
+      Verifica sempre la informació important amb fonts oficials del Departament d’Educació i contrasta els trajectes abans de prendre decisions.
+    </div>
+  </section>
+
+  <section class="panel results">
+    <div class="result-header">
+      <div>
+        <h2>Resultats principals</h2>
+        <p id="summary" class="muted">Carrega dades i prem “Crea la llista”.</p>
+      </div>
+    </div>
+    <div id="mainTable" class="table-wrap empty">Encara no hi ha resultats.</div>
+
+    <div id="comarquesBlock" class="comarques">
+      <h2>Llista complementària de comarques</h2>
+      <p class="muted">Ordenada segons la capital de comarca. Aquesta part no depèn del directori de centres.</p>
+      <div id="comarquesTable" class="table-wrap empty">Encara no hi ha resultats.</div>
+    </div>
+
+    <div class="panel-lite">
+      <h3>Diagnòstic de dades</h3>
+      <div id="debugBox" class="debug">Encara no s\'han carregat dades.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  v5.11 · designed by Jusepetdepona.
+</footer>
+
+<script src="comarques.js"></script>
+<script src="preloaded-data.js"></script>
+<script src="core.js"></script>
+<script src="ui-enhancements.js"></script>
+</body>
+</html>
